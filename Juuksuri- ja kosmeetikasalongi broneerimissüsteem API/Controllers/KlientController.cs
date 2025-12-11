@@ -31,7 +31,8 @@ namespace Juuksuri__ja_kosmeetikasalongi_broneerimissüsteem_API.Controllers
                     u.Nimi,
                     u.Email,
                     u.Telefoninumber,
-                    Role = u.IsAdmin ? "Admin" : "Worker"
+                    Role = u.IsAdmin ? "Admin" : "Worker",
+                    ProfileImageUrl = u.ProfileImageUrl
                 })
                 .ToListAsync();
 
@@ -42,7 +43,18 @@ namespace Juuksuri__ja_kosmeetikasalongi_broneerimissüsteem_API.Controllers
         [HttpGet("services")]
         public async Task<ActionResult<IEnumerable<Service>>> GetServices()
         {
-            var services = await _context.Services.ToListAsync();
+            var services = await _context.Services
+                .Select(s => new
+                {
+                    s.Id,
+                    s.Teenuse_nimetus,
+                    s.Kirjeldus,
+                    s.Kestus,
+                    s.Hind,
+                    s.ImageUrl
+                })
+                .ToListAsync();
+
             return Ok(services);
         }
 
@@ -76,7 +88,6 @@ namespace Juuksuri__ja_kosmeetikasalongi_broneerimissüsteem_API.Controllers
 
             return Ok(new { message = "Broneering on loodud" });
         }
-
 
         // 4) УДАЛИТЬ БРОНИРОВАНИЕ (только если до начала > 24 часов)
         [HttpDelete("booking/{id}")]

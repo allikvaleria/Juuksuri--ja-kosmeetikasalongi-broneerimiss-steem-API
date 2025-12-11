@@ -53,7 +53,8 @@ namespace Juuksuri__ja_kosmeetikasalongi_broneerimissüsteem_API.Controllers
                     u.Nimi,
                     u.Email,
                     u.Telefoninumber,
-                    Role = u.IsAdmin ? "Admin" : "Worker"
+                    Role = u.IsAdmin ? "Admin" : "Worker",
+                    ProfileImageUrl = u.ProfileImageUrl
                 })
                 .ToListAsync();
 
@@ -87,7 +88,8 @@ namespace Juuksuri__ja_kosmeetikasalongi_broneerimissüsteem_API.Controllers
                     s.Teenuse_nimetus,
                     s.Kirjeldus,
                     s.Kestus,
-                    s.Hind
+                    s.Hind,
+                    s.ImageUrl
                 })
                 .ToListAsync();
 
