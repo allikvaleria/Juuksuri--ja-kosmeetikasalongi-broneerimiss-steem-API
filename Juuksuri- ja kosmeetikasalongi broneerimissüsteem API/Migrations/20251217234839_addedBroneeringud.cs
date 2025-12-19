@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace Juuksuri__ja_kosmeetikasalongi_broneerimissüsteem_API.Migrations
 {
     /// <inheritdoc />
-    public partial class addedService : Migration
+    public partial class addedBroneeringud : Migration
     {
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
@@ -20,7 +20,8 @@ namespace Juuksuri__ja_kosmeetikasalongi_broneerimissüsteem_API.Migrations
                     Teenuse_nimetus = table.Column<string>(type: "nvarchar(max)", nullable: false),
                     Kirjeldus = table.Column<string>(type: "nvarchar(max)", nullable: false),
                     Kestus = table.Column<decimal>(type: "decimal(18,2)", nullable: false),
-                    Hind = table.Column<decimal>(type: "decimal(18,2)", nullable: false)
+                    Hind = table.Column<decimal>(type: "decimal(18,2)", nullable: false),
+                    ImageUrl = table.Column<string>(type: "nvarchar(max)", nullable: true)
                 },
                 constraints: table =>
                 {
@@ -37,6 +38,7 @@ namespace Juuksuri__ja_kosmeetikasalongi_broneerimissüsteem_API.Migrations
                     Email = table.Column<string>(type: "nvarchar(max)", nullable: false),
                     Telefoninumber = table.Column<string>(type: "nvarchar(max)", nullable: false),
                     Parool = table.Column<string>(type: "nvarchar(max)", nullable: false),
+                    ProfileImageUrl = table.Column<string>(type: "nvarchar(max)", nullable: true),
                     IsAdmin = table.Column<bool>(type: "bit", nullable: false),
                     IsWorker = table.Column<bool>(type: "bit", nullable: false)
                 },
@@ -69,6 +71,30 @@ namespace Juuksuri__ja_kosmeetikasalongi_broneerimissüsteem_API.Migrations
                         onDelete: ReferentialAction.Cascade);
                     table.ForeignKey(
                         name: "FK_Broneeringuds_Users_TootajaId",
+                        column: x => x.TootajaId,
+                        principalTable: "Users",
+                        principalColumn: "Id",
+                        onDelete: ReferentialAction.Cascade);
+                });
+
+            migrationBuilder.CreateTable(
+                name: "TootajaServices",
+                columns: table => new
+                {
+                    TootajaId = table.Column<int>(type: "int", nullable: false),
+                    ServiceId = table.Column<int>(type: "int", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_TootajaServices", x => new { x.TootajaId, x.ServiceId });
+                    table.ForeignKey(
+                        name: "FK_TootajaServices_Services_ServiceId",
+                        column: x => x.ServiceId,
+                        principalTable: "Services",
+                        principalColumn: "Id",
+                        onDelete: ReferentialAction.Cascade);
+                    table.ForeignKey(
+                        name: "FK_TootajaServices_Users_TootajaId",
                         column: x => x.TootajaId,
                         principalTable: "Users",
                         principalColumn: "Id",
@@ -110,6 +136,11 @@ namespace Juuksuri__ja_kosmeetikasalongi_broneerimissüsteem_API.Migrations
                 name: "IX_Meeldetuletuseds_BroneeringId",
                 table: "Meeldetuletuseds",
                 column: "BroneeringId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_TootajaServices_ServiceId",
+                table: "TootajaServices",
+                column: "ServiceId");
         }
 
         /// <inheritdoc />
@@ -117,6 +148,9 @@ namespace Juuksuri__ja_kosmeetikasalongi_broneerimissüsteem_API.Migrations
         {
             migrationBuilder.DropTable(
                 name: "Meeldetuletuseds");
+
+            migrationBuilder.DropTable(
+                name: "TootajaServices");
 
             migrationBuilder.DropTable(
                 name: "Broneeringuds");

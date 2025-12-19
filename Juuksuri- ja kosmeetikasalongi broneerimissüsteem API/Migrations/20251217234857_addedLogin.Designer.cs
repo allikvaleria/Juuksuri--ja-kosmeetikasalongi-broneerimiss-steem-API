@@ -12,8 +12,8 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 namespace Juuksuri__ja_kosmeetikasalongi_broneerimissüsteem_API.Migrations
 {
     [DbContext(typeof(ApplicationDbContext))]
-    [Migration("20251211152223_addedMeeldetuletuseds")]
-    partial class addedMeeldetuletuseds
+    [Migration("20251217234857_addedLogin")]
+    partial class addedLogin
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -97,6 +97,9 @@ namespace Juuksuri__ja_kosmeetikasalongi_broneerimissüsteem_API.Migrations
                     b.Property<decimal>("Hind")
                         .HasColumnType("decimal(18,2)");
 
+                    b.Property<string>("ImageUrl")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<decimal>("Kestus")
                         .HasColumnType("decimal(18,2)");
 
@@ -111,6 +114,21 @@ namespace Juuksuri__ja_kosmeetikasalongi_broneerimissüsteem_API.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("Services");
+                });
+
+            modelBuilder.Entity("Juuksuri__ja_kosmeetikasalongi_broneerimissüsteem_API.Models.TootajaService", b =>
+                {
+                    b.Property<int>("TootajaId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("ServiceId")
+                        .HasColumnType("int");
+
+                    b.HasKey("TootajaId", "ServiceId");
+
+                    b.HasIndex("ServiceId");
+
+                    b.ToTable("TootajaServices");
                 });
 
             modelBuilder.Entity("Juuksuri__ja_kosmeetikasalongi_broneerimissüsteem_API.Models.User", b =>
@@ -137,6 +155,9 @@ namespace Juuksuri__ja_kosmeetikasalongi_broneerimissüsteem_API.Migrations
 
                     b.Property<string>("Parool")
                         .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("ProfileImageUrl")
                         .HasColumnType("nvarchar(max)");
 
                     b.Property<string>("Telefoninumber")
@@ -176,6 +197,35 @@ namespace Juuksuri__ja_kosmeetikasalongi_broneerimissüsteem_API.Migrations
                         .IsRequired();
 
                     b.Navigation("Broneering");
+                });
+
+            modelBuilder.Entity("Juuksuri__ja_kosmeetikasalongi_broneerimissüsteem_API.Models.TootajaService", b =>
+                {
+                    b.HasOne("Juuksuri__ja_kosmeetikasalongi_broneerimissüsteem_API.Models.Service", "Service")
+                        .WithMany("TootajaServices")
+                        .HasForeignKey("ServiceId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Juuksuri__ja_kosmeetikasalongi_broneerimissüsteem_API.Models.User", "Tootaja")
+                        .WithMany("TootajaServices")
+                        .HasForeignKey("TootajaId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Service");
+
+                    b.Navigation("Tootaja");
+                });
+
+            modelBuilder.Entity("Juuksuri__ja_kosmeetikasalongi_broneerimissüsteem_API.Models.Service", b =>
+                {
+                    b.Navigation("TootajaServices");
+                });
+
+            modelBuilder.Entity("Juuksuri__ja_kosmeetikasalongi_broneerimissüsteem_API.Models.User", b =>
+                {
+                    b.Navigation("TootajaServices");
                 });
 #pragma warning restore 612, 618
         }

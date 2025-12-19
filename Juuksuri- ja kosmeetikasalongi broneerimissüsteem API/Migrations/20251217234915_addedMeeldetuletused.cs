@@ -5,7 +5,7 @@
 namespace Juuksuri__ja_kosmeetikasalongi_broneerimissüsteem_API.Migrations
 {
     /// <inheritdoc />
-    public partial class addedMeeldetuletuseds : Migration
+    public partial class addedMeeldetuletused : Migration
     {
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)

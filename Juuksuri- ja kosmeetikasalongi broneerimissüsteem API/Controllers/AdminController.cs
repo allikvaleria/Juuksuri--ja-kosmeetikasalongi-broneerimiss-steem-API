@@ -17,7 +17,7 @@ namespace Juuksuri__ja_kosmeetikasalongi_broneerimissüsteem_API.Controllers
         {
             _context = context;
         }
-        // Добавление сотрудника
+
         [HttpPost("tootaja-lisamine")]
         public async Task<ActionResult> AddWorker(Tootaja dto)
         {
@@ -32,7 +32,7 @@ namespace Juuksuri__ja_kosmeetikasalongi_broneerimissüsteem_API.Controllers
                 Parool = BCrypt.Net.BCrypt.HashPassword(dto.Parool),
                 IsWorker = true,
                 IsAdmin = dto.IsAdmin,
-                ProfileImageUrl = dto.ProfileImageUrl // сохраняем ссылку на картинку
+                ProfileImageUrl = dto.ProfileImageUrl
             };
 
             _context.Users.Add(worker);
@@ -40,13 +40,13 @@ namespace Juuksuri__ja_kosmeetikasalongi_broneerimissüsteem_API.Controllers
 
             return Ok(new { message = "Töötaja lisatud edukalt" });
         }
-
-        // Просмотр сотрудников
         [HttpGet("tootajad")]
-        public async Task<ActionResult<IEnumerable<object>>> GetAllWorkers()
+        public async Task<ActionResult> GetAllWorkersWithServices()
         {
             var workers = await _context.Users
                 .Where(u => u.IsWorker || u.IsAdmin)
+                .Include(u => u.TootajaServices)
+                    .ThenInclude(ts => ts.Service)
                 .Select(u => new
                 {
                     u.Id,
@@ -54,32 +54,57 @@ namespace Juuksuri__ja_kosmeetikasalongi_broneerimissüsteem_API.Controllers
                     u.Email,
                     u.Telefoninumber,
                     Role = u.IsAdmin ? "Admin" : "Worker",
-                    ProfileImageUrl = u.ProfileImageUrl
+                    u.ProfileImageUrl,
+                    Services = u.TootajaServices
+                        .Select(ts => new
+                        {
+                            ts.Service.Id,
+                            ts.Service.Teenuse_nimetus
+                        })
                 })
                 .ToListAsync();
 
             return Ok(workers);
         }
 
-        // Просмотр всех клиентов
-        [HttpGet("kliendid")]
-        public async Task<ActionResult<IEnumerable<object>>> GetAllClients()
+        [HttpPost("assign-service")]
+        public async Task<ActionResult> AssignServiceToWorker(int tootajaId, int serviceId)
         {
-            var clients = await _context.Users
-                .Where(u => !u.IsWorker && !u.IsAdmin)  // только клиенты
-                .Select(u => new
-                {
-                    u.Nimi,
-                    u.Email,
-                    u.Telefoninumber
-                })
-                .ToListAsync();
+            var exists = await _context.TootajaServices
+                .AnyAsync(ts => ts.TootajaId == tootajaId && ts.ServiceId == serviceId);
 
-            return Ok(clients);
+            if (exists)
+                return BadRequest("Teenuse on juba töötajale määratud");
+
+            var relation = new TootajaService
+            {
+                TootajaId = tootajaId,
+                ServiceId = serviceId
+            };
+
+            _context.TootajaServices.Add(relation);
+            await _context.SaveChangesAsync();
+
+            return Ok(new { message = "Teenus määratud töötajale" });
         }
-        // Просмотр всех сервисов
+
+        [HttpDelete("remove-service")]
+        public async Task<ActionResult> RemoveServiceFromWorker(int tootajaId, int serviceId)
+        {
+            var relation = await _context.TootajaServices
+                .FirstOrDefaultAsync(ts => ts.TootajaId == tootajaId && ts.ServiceId == serviceId);
+
+            if (relation == null)
+                return NotFound("Seost ei leitud");
+
+            _context.TootajaServices.Remove(relation);
+            await _context.SaveChangesAsync();
+
+            return Ok(new { message = "Teenus eemaldatud töötajalt" });
+        }
+
         [HttpGet("services")]
-        public async Task<ActionResult<IEnumerable<Service>>> GetAllServices()
+        public async Task<ActionResult> GetAllServices()
         {
             var services = await _context.Services
                 .Select(s => new
@@ -96,9 +121,17 @@ namespace Juuksuri__ja_kosmeetikasalongi_broneerimissüsteem_API.Controllers
             return Ok(services);
         }
 
-        // 1) ПРОСМОТР ВСЕХ БРОНИРОВАНИЙ
+        [HttpPost("service")]
+        public async Task<ActionResult<Service>> AddService(Service service)
+        {
+            await _context.Services.AddAsync(service);
+            await _context.SaveChangesAsync();
+
+            return Ok(service);
+        }
+
         [HttpGet("broneeringud")]
-        public async Task<ActionResult<IEnumerable<object>>> GetAllBookings()
+        public async Task<ActionResult> GetAllBookings()
         {
             var bookings = await _context.Broneeringuds
                 .Include(b => b.Tootaja)
@@ -106,8 +139,8 @@ namespace Juuksuri__ja_kosmeetikasalongi_broneerimissüsteem_API.Controllers
                 .Select(b => new
                 {
                     b.Id,
-                    Klient_nimi = b.Klient_nimi,
-                    Telefoninumber = b.Telefoninumber,
+                    b.Klient_nimi,
+                    b.Telefoninumber,
                     Tootaja_nimi = b.Tootaja!.Nimi,
                     Teenuse_nimetus = b.Services!.Teenuse_nimetus,
                     b.StartTime,
@@ -118,32 +151,18 @@ namespace Juuksuri__ja_kosmeetikasalongi_broneerimissüsteem_API.Controllers
             return Ok(bookings);
         }
 
-        // 2) УДАЛЕНИЕ БРОНИРОВАНИЯ
         [HttpDelete("broneeringud/{id}")]
         public async Task<IActionResult> DeleteBooking(int id)
         {
             var booking = await _context.Broneeringuds.FindAsync(id);
 
             if (booking == null)
-                return NotFound(new { message = "Broneeringut ei leitud" });
+                return NotFound("Broneeringut ei leitud");
 
             _context.Broneeringuds.Remove(booking);
             await _context.SaveChangesAsync();
 
-            return Ok(new { message = "Broneering on edukalt kustutatud" });
-        }
-
-        // 3) ДОБАВЛЕНИЕ НОВОЙ УСЛУГИ
-        [HttpPost("service")]
-        public async Task<ActionResult<Service>> AddService(Service service)
-        {
-            if (service == null)
-                return BadRequest("Ebaõiged andmed teenuse kohta");
-
-            await _context.Services.AddAsync(service);
-            await _context.SaveChangesAsync();
-
-            return CreatedAtAction(nameof(AddService), new { id = service.Id }, service);
+            return Ok(new { message = "Broneering kustutatud" });
         }
     }
 }

@@ -12,8 +12,8 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 namespace Juuksuri__ja_kosmeetikasalongi_broneerimissüsteem_API.Migrations
 {
     [DbContext(typeof(ApplicationDbContext))]
-    [Migration("20251211154408_updateUser")]
-    partial class updateUser
+    [Migration("20251218001656_update1Service")]
+    partial class update1Service
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -116,6 +116,21 @@ namespace Juuksuri__ja_kosmeetikasalongi_broneerimissüsteem_API.Migrations
                     b.ToTable("Services");
                 });
 
+            modelBuilder.Entity("Juuksuri__ja_kosmeetikasalongi_broneerimissüsteem_API.Models.TootajaService", b =>
+                {
+                    b.Property<int>("TootajaId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("ServiceId")
+                        .HasColumnType("int");
+
+                    b.HasKey("TootajaId", "ServiceId");
+
+                    b.HasIndex("ServiceId");
+
+                    b.ToTable("TootajaServices");
+                });
+
             modelBuilder.Entity("Juuksuri__ja_kosmeetikasalongi_broneerimissüsteem_API.Models.User", b =>
                 {
                     b.Property<int>("Id")
@@ -182,6 +197,35 @@ namespace Juuksuri__ja_kosmeetikasalongi_broneerimissüsteem_API.Migrations
                         .IsRequired();
 
                     b.Navigation("Broneering");
+                });
+
+            modelBuilder.Entity("Juuksuri__ja_kosmeetikasalongi_broneerimissüsteem_API.Models.TootajaService", b =>
+                {
+                    b.HasOne("Juuksuri__ja_kosmeetikasalongi_broneerimissüsteem_API.Models.Service", "Service")
+                        .WithMany("TootajaServices")
+                        .HasForeignKey("ServiceId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Juuksuri__ja_kosmeetikasalongi_broneerimissüsteem_API.Models.User", "Tootaja")
+                        .WithMany("TootajaServices")
+                        .HasForeignKey("TootajaId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Service");
+
+                    b.Navigation("Tootaja");
+                });
+
+            modelBuilder.Entity("Juuksuri__ja_kosmeetikasalongi_broneerimissüsteem_API.Models.Service", b =>
+                {
+                    b.Navigation("TootajaServices");
+                });
+
+            modelBuilder.Entity("Juuksuri__ja_kosmeetikasalongi_broneerimissüsteem_API.Models.User", b =>
+                {
+                    b.Navigation("TootajaServices");
                 });
 #pragma warning restore 612, 618
         }

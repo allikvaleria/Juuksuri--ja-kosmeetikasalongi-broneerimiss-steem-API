@@ -21,7 +21,6 @@ namespace Juuksuri__ja_kosmeetikasalongi_broneerimissüsteem_API.Controllers
             _context = context;
         }
 
-        // 1. REGISTREERIMINE (клиента)
         [HttpPost("register")]
         public async Task<ActionResult> Register(Register dto)
         {
@@ -43,7 +42,6 @@ namespace Juuksuri__ja_kosmeetikasalongi_broneerimissüsteem_API.Controllers
             return Ok(new { message = "Registreerimine õnnestus" });
         }
 
-        // 2. LOGIN + JWT TOKEN
         [HttpPost("login")]
         public async Task<ActionResult> Login(Login dto)
         {
@@ -57,7 +55,7 @@ namespace Juuksuri__ja_kosmeetikasalongi_broneerimissüsteem_API.Controllers
             if (!passwordCorrect)
                 return Unauthorized("Vale e-post või parool");
 
-            // Claims (данные, которые пойдут в токен)
+            // andmed, mis lähevad tokenisse
             var claims = new[]
             {
                 new Claim(ClaimTypes.Name, user.Nimi),
@@ -66,11 +64,9 @@ namespace Juuksuri__ja_kosmeetikasalongi_broneerimissüsteem_API.Controllers
                 new Claim("UserId", user.Id.ToString())
             };
 
-            // Создаём ключ
             var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes("YourSuperSecretKey1234567890123456!"));
             var creds = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
 
-            // Генерация токена
             var token = new JwtSecurityToken(
                 claims: claims,
                 expires: DateTime.Now.AddHours(5),

@@ -18,13 +18,13 @@ namespace Juuksuri__ja_kosmeetikasalongi_broneerimissüsteem_API.Controllers
         {
             _context = context;
         }
-
-        // Просмотр сотрудников
         [HttpGet("tootajad")]
         public async Task<ActionResult<IEnumerable<object>>> GetAllWorkers()
         {
             var workers = await _context.Users
                 .Where(u => u.IsWorker || u.IsAdmin)
+                .Include(u => u.TootajaServices)
+                    .ThenInclude(ts => ts.Service)
                 .Select(u => new
                 {
                     u.Id,
@@ -32,14 +32,19 @@ namespace Juuksuri__ja_kosmeetikasalongi_broneerimissüsteem_API.Controllers
                     u.Email,
                     u.Telefoninumber,
                     Role = u.IsAdmin ? "Admin" : "Worker",
-                    ProfileImageUrl = u.ProfileImageUrl
+                    ProfileImageUrl = u.ProfileImageUrl,
+                    TootajaServices = u.TootajaServices.Select(ts => new {
+                        ts.ServiceId,
+                        Service = new
+                        {
+                            ts.Service.Teenuse_nimetus
+                        }
+                    }).ToList()
                 })
                 .ToListAsync();
 
             return Ok(workers);
         }
-
-        // 1) ПОЛУЧИТЬ СПИСОК УСЛУГ (название, цена, длительность, описание)
         [HttpGet("services")]
         public async Task<ActionResult<IEnumerable<Service>>> GetServices()
         {
@@ -57,30 +62,24 @@ namespace Juuksuri__ja_kosmeetikasalongi_broneerimissüsteem_API.Controllers
 
             return Ok(services);
         }
-
-        // 3) СОЗДАТЬ БРОНИРОВАНИЕ
         [HttpPost("booking")]
         public async Task<ActionResult> CreateBooking([FromBody] Broneeringud booking)
         {
-            // Проверка обязательных полей
             if (string.IsNullOrEmpty(booking.Klient_nimi) || string.IsNullOrEmpty(booking.Telefoninumber))
                 return BadRequest("Klient_nimi ja Telefoninumber peavad olema täidetud");
 
-            // Проверка работника по Id
             var tootaja = await _context.Users
                 .FirstOrDefaultAsync(u => u.Id == booking.TootajaId && u.IsWorker);
 
             if (tootaja == null)
                 return BadRequest("Töötajat ei leitud");
 
-            // Проверка услуги по Id
             var service = await _context.Services
                 .FirstOrDefaultAsync(s => s.Id == booking.ServiceId);
 
             if (service == null)
                 return BadRequest("Teenust ei leitud");
 
-            // Статус по умолчанию
             booking.Staatus = false;
 
             _context.Broneeringuds.Add(booking);
@@ -88,8 +87,6 @@ namespace Juuksuri__ja_kosmeetikasalongi_broneerimissüsteem_API.Controllers
 
             return Ok(new { message = "Broneering on loodud" });
         }
-
-        // 4) УДАЛИТЬ БРОНИРОВАНИЕ (только если до начала > 24 часов)
         [HttpDelete("booking/{id}")]
         public async Task<ActionResult> DeleteBooking(int id)
         {
@@ -98,13 +95,11 @@ namespace Juuksuri__ja_kosmeetikasalongi_broneerimissüsteem_API.Controllers
             if (booking == null)
                 return NotFound("Broneeringut ei leitud");
 
-            // Проверка 24 часов
             if ((booking.StartTime - DateTime.UtcNow).TotalHours < 24)
                 return BadRequest("Kustutada saab ainult hiljemalt 24 tundi enne teenuse algust.");
 
             _context.Broneeringuds.Remove(booking);
 
-            // удаляем напоминание
             var reminder = await _context.Meeldetuletuseds
                 .FirstOrDefaultAsync(r => r.BroneeringId == id);
 

@@ -8,7 +8,7 @@ namespace Juuksuri__ja_kosmeetikasalongi_broneerimissüsteem_API.Models
         public string Email { get; set; }
         public string Telefoninumber { get; set; }
         public string Parool { get; set; }
-        public string? ProfileImageUrl { get; set; }  // ссылка на картинку
+        public string? ProfileImageUrl { get; set; }  
         [JsonIgnore]
         public bool IsAdmin { get; set; } = false;
     }

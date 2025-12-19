@@ -11,8 +11,6 @@ public class Broneeringud
     public int TootajaId { get; set; }
     [JsonIgnore]
     public User? Tootaja { get; set; }
-
-    // Добавляем имя и телефон клиента
     public string Klient_nimi { get; set; }
     public string Telefoninumber { get; set; }
 
